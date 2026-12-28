@@ -48,6 +48,7 @@ Import koleksi Postman dari [`backend/postman/My_Recipe_API.postman_collection.j
 
 - [x] **Tugas 1:** Proposal, analisis kebutuhan, wireframe, ERD, dan arsitektur
 - [x] **Tugas 2:** Database MySQL (`schema.sql`), REST API Express.js, JWT, upload foto, validasi YouTube URL, dan Postman Collection
-- [ ] **Tugas 3:** Implementasi frontend React Native (Expo, Expo Router, Redux Toolkit) & integrasi API
+- [x] **Tugas 3:** Implementasi frontend React Native (Expo, Expo Router, Redux Toolkit) & integrasi API
 - [ ] **Tugas 4:** Fitur mobile (kamera/galeri & notifikasi lokal), integrasi penuh, dan Black Box Testing
 - [ ] **Tugas 5:** Finalisasi, laporan akhir, dan presentasi demo
+ 
