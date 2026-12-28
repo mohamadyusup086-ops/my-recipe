@@ -1,0 +1,14 @@
+$kind: http-request
+name: Profil Saya (GET /auth/me)
+url: "{{baseUrl}}/auth/me"
+method: GET
+headers:
+  Authorization: Bearer {{token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200 OK', () => pm.response.to.have.status(200));
+      const json = pm.response.json();
+      pm.test('Email sesuai', () => pm.expect(json.data.email).to.eql('uji1@example.com'));
+    language: text/javascript
+order: 7000

@@ -1,0 +1,28 @@
+$kind: http-request
+url: "{{baseUrl}}/recipes"
+method: POST
+headers:
+  Authorization: Bearer {{token}}
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "title": "Nasi Goreng Kampung",
+      "description": "Nasi goreng sederhana ala rumahan yang gurih dan harum.",
+      "category_id": 1,
+      "cook_time": 15,
+      "servings": 2,
+      "ingredients": "2 piring nasi putih\n2 butir telur\n3 siung bawang merah\n2 siung bawang putih\n2 sdm kecap manis\nGaram secukupnya",
+      "steps": "Haluskan bawang merah dan bawang putih.\nTumis bumbu hingga harum, lalu masukkan telur dan orak-arik.\nMasukkan nasi putih, kecap manis, dan garam.\nAduk rata hingga matang, lalu sajikan hangat.",
+      "video_url": "https://youtu.be/dQw4w9WgXcQ"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 201 Created', () => pm.response.to.have.status(201));
+      const json = pm.response.json();
+      pm.test('Video ID terekstrak', () => pm.expect(json.data.video_id).to.eql('dQw4w9WgXcQ'));
+      if (json.data && json.data.id) pm.collectionVariables.set('recipeId', String(json.data.id));
+    language: text/javascript
+order: 1000

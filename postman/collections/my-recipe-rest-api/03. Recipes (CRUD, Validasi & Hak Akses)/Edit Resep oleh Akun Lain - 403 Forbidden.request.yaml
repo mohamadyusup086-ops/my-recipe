@@ -1,0 +1,18 @@
+$kind: http-request
+name: Edit Resep oleh Akun Lain -> 403 Forbidden
+url: "{{baseUrl}}/recipes/{{recipeId}}"
+method: PUT
+headers:
+  Authorization: Bearer {{tokenUser2}}
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "title": "Coba Ubah Milik Orang Lain"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test('Status 403 Forbidden', () => pm.response.to.have.status(403));
+    language: text/javascript
+order: 8000

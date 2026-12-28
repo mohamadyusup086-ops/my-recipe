@@ -1,0 +1,9 @@
+$kind: collection
+name: My Recipe REST API (Tugas 2)
+description: "Koleksi pengujian endpoint REST API My Recipe: autentikasi JWT, kategori, CRUD resep, validasi tautan YouTube, upload foto, favorit, dan pemeriksaan hak akses."
+variables:
+  baseUrl: http://localhost:3000/api
+  token: ""
+  tokenUser2: ""
+  recipeId: ""
+  categoryId: "1"

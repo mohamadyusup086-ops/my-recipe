@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "Pengguna Uji 1",
+      "email": "uji1@example.com",
+      "password": "sandi12345"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 201 Created', () => pm.response.to.have.status(201));
+      const json = pm.response.json();
+      if (json.data && json.data.token) pm.collectionVariables.set('token', json.data.token);
+    language: text/javascript
+order: 2000

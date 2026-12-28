@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/favorites"
+method: POST
+headers:
+  Authorization: Bearer {{token}}
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "recipe_id": {{recipeId}}
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test('Status 201 atau 200', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));
+    language: text/javascript
+order: 1000

@@ -1,0 +1,8 @@
+workspace:
+  id: "5241f815-9907-4521-abe5-0502bff03d74"
+  name: mohamadyusup086-ops/my-recipe
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+cloudResources:
+  collections:
+    ../postman/collections/my-recipe-rest-api: 60487166-b11d0ac3-9916-464e-b131-d66cea933195

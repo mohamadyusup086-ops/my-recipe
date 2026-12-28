@@ -1,0 +1,21 @@
+$kind: http-request
+name: Edit Resep (oleh Pemilik -> 200)
+url: "{{baseUrl}}/recipes/{{recipeId}}"
+method: PUT
+headers:
+  Authorization: Bearer {{token}}
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "title": "Nasi Goreng Kampung Spesial",
+      "cook_time": 20
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200 OK', () => pm.response.to.have.status(200));
+      pm.test('Judul berubah', () => pm.expect(pm.response.json().data.title).to.eql('Nasi Goreng Kampung Spesial'));
+    language: text/javascript
+order: 7000

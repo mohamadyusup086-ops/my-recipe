@@ -1,0 +1,27 @@
+$kind: http-request
+name: Tambah Resep Gagal (Link Bukan YouTube -> 400)
+url: "{{baseUrl}}/recipes"
+method: POST
+headers:
+  Authorization: Bearer {{token}}
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "title": "Resep Link Tidak Valid",
+      "category_id": 1,
+      "cook_time": 10,
+      "servings": 1,
+      "ingredients": "1 gelas air",
+      "steps": "Didihkan air",
+      "video_url": "https://vimeo.com/123456789"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));
+      const json = pm.response.json();
+      pm.test('Ada error video_url', () => pm.expect(json.errors.video_url).to.be.a('string'));
+    language: text/javascript
+order: 2000

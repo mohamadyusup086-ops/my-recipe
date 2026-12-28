@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "email": "uji1@example.com",
+      "password": "sandi12345"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200 OK', () => pm.response.to.have.status(200));
+      const json = pm.response.json();
+      pm.test('Mendapat token JWT', () => pm.expect(json.data.token).to.be.a('string'));
+      if (json.data && json.data.token) pm.collectionVariables.set('token', json.data.token);
+    language: text/javascript
+order: 4000

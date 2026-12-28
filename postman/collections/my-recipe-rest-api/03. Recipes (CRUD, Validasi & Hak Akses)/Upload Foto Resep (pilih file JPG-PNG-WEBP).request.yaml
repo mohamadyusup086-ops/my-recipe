@@ -1,0 +1,20 @@
+$kind: http-request
+name: Upload Foto Resep (pilih file JPG/PNG/WEBP)
+url: "{{baseUrl}}/recipes/{{recipeId}}/photo"
+method: POST
+headers:
+  Authorization: Bearer {{token}}
+body:
+  type: formdata
+  content:
+    - type: file
+      key: photo
+      src: ""
+      description: Pilih file gambar JPG/PNG/WEBP maksimal 2 MB
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200 OK', () => pm.response.to.have.status(200));
+      pm.test('photo_url terisi', () => pm.expect(pm.response.json().data.photo_url).to.be.a('string'));
+    language: text/javascript
+order: 9000
