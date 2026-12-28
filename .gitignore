@@ -1,0 +1,12 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log
+
+# Environment & rahasia
+.env
+.env.local
+.env.*.local
+
+# Dependency
+node_modules/
