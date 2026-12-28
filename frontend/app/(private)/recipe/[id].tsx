@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { YoutubePlayerCard } from '../../../src/components/YoutubePlayerCard';
 import { scheduleCookingReminder } from '../../../src/notifications';
@@ -22,13 +23,14 @@ import {
   toggleFavorite,
 } from '../../../src/recipesSlice';
 import { useAppDispatch, useAppSelector } from '../../../src/store';
-import { colors, radius } from '../../../src/theme';
+import { colors, radius, shadow } from '../../../src/theme';
 
 export default function RecipeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const recipeId = Number(id);
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { currentRecipe, loadingDetail, error } = useAppSelector((state) => state.recipes);
 
   const [reminderModal, setReminderModal] = useState(false);
@@ -70,7 +72,10 @@ export default function RecipeDetailScreen() {
     if (deleteRecipe.fulfilled.match(res)) {
       router.replace('/(private)/(tabs)');
     } else {
-      Alert.alert('Gagal menghapus', res.payload?.message ?? 'Terjadi kesalahan saat menghapus resep.');
+      Alert.alert(
+        'Gagal menghapus',
+        res.payload?.message ?? 'Terjadi kesalahan saat menghapus resep.',
+      );
     }
   };
 
@@ -82,10 +87,14 @@ export default function RecipeDetailScreen() {
       }
       return;
     }
-    Alert.alert('Hapus Resep', `Yakin ingin menghapus "${recipe.title}"? Tindakan ini tidak bisa dibatalkan.`, [
-      { text: 'Batal', style: 'cancel' },
-      { text: 'Hapus', style: 'destructive', onPress: performDelete },
-    ]);
+    Alert.alert(
+      'Hapus Resep',
+      `Yakin ingin menghapus "${recipe.title}"? Tindakan ini tidak bisa dibatalkan.`,
+      [
+        { text: 'Batal', style: 'cancel' },
+        { text: 'Hapus', style: 'destructive', onPress: performDelete },
+      ],
+    );
   };
 
   if (loadingDetail && !recipe) {
@@ -108,49 +117,106 @@ export default function RecipeDetailScreen() {
     );
   }
 
+  const authorInitials = recipe.author.name
+    .split(' ')
+    .map((s) => s[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
-      {/* Foto masakan */}
-      {recipe.photo_url ? (
-        <Image source={{ uri: recipe.photo_url }} style={styles.hero} />
-      ) : (
-        <View style={[styles.hero, styles.heroPlaceholder]}>
-          <Ionicons name="restaurant-outline" size={46} color={colors.textMuted} />
-          <Text style={styles.heroPlaceholderText}>Belum ada foto masakan</Text>
-        </View>
-      )}
+      {/* Hero foto penuh + tombol kembali & favorit melayang */}
+      <View style={styles.heroWrap}>
+        {recipe.photo_url ? (
+          <Image source={{ uri: recipe.photo_url }} style={styles.hero} />
+        ) : (
+          <View style={[styles.hero, styles.heroPlaceholder]}>
+            <Ionicons name="restaurant-outline" size={50} color={colors.textMuted} />
+            <Text style={styles.heroPlaceholderText}>Belum ada foto masakan</Text>
+          </View>
+        )}
 
-      <View style={styles.content}>
+        <View style={[styles.floatingBar, { top: Math.max(insets.top + 8, 16) }]}>
+          <Pressable onPress={() => router.back()} style={styles.floatingBtn}>
+            <Ionicons name="arrow-back" size={22} color={colors.white} />
+          </Pressable>
+          <Pressable onPress={handleToggleFavorite} style={styles.floatingBtn}>
+            <Ionicons
+              name={recipe.is_favorite ? 'heart' : 'heart-outline'}
+              size={22}
+              color={recipe.is_favorite ? '#FF5252' : colors.white}
+            />
+          </Pressable>
+        </View>
+      </View>
+
+      {/* Sheet konten melengkung */}
+      <View style={styles.sheet}>
         <View style={styles.categoryBadge}>
           <Text style={styles.categoryText}>{recipe.category.name}</Text>
         </View>
 
         <Text style={styles.title}>{recipe.title}</Text>
-        <Text style={styles.meta}>
-          oleh {recipe.author.name} · {recipe.cook_time} menit · {recipe.servings} porsi
-        </Text>
+
+        <View style={styles.authorRow}>
+          <View style={styles.authorAvatar}>
+            <Text style={styles.authorAvatarText}>{authorInitials}</Text>
+          </View>
+          <Text style={styles.authorName}>{recipe.author.name}</Text>
+        </View>
+
+        {/* Strip metadata: waktu | porsi | pill Favorit */}
+        <View style={styles.metaStrip}>
+          <View style={styles.metaChip}>
+            <Ionicons name="time-outline" size={16} color={colors.primary} />
+            <Text style={styles.metaChipText}>{recipe.cook_time} mnt</Text>
+          </View>
+          <View style={styles.metaChip}>
+            <Ionicons name="restaurant-outline" size={16} color={colors.primary} />
+            <Text style={styles.metaChipText}>{recipe.servings} porsi</Text>
+          </View>
+          <Pressable
+            onPress={handleToggleFavorite}
+            style={[styles.favPill, recipe.is_favorite && styles.favPillActive]}
+          >
+            <Ionicons
+              name={recipe.is_favorite ? 'heart' : 'heart-outline'}
+              size={15}
+              color={recipe.is_favorite ? colors.white : colors.primaryDark}
+            />
+            <Text style={[styles.favPillText, recipe.is_favorite && styles.favPillTextActive]}>
+              {recipe.is_favorite ? 'Favorit' : 'Simpan'}
+            </Text>
+          </Pressable>
+        </View>
 
         {recipe.description ? <Text style={styles.description}>{recipe.description}</Text> : null}
 
-        {/* Pemutar video tutorial YouTube opsional (disembunyikan jika tidak ada video) */}
+        {/* Pemutar video tutorial YouTube opsional */}
         {recipe.video_id && recipe.video_url ? (
           <YoutubePlayerCard videoId={recipe.video_id} videoUrl={recipe.video_url} />
         ) : null}
 
-        {/* Bahan */}
-        <Text style={styles.sectionHeading}>Bahan</Text>
-        <View style={styles.card}>
+        {/* Bahan-bahan dengan ikon centang hijau */}
+        <Text style={styles.sectionHeading}>Bahan-bahan</Text>
+        <View style={[styles.card, shadow]}>
           {recipe.ingredients_list.map((item, idx) => (
             <View key={idx} style={styles.listRow}>
-              <Text style={styles.bullet}>•</Text>
+              <Ionicons
+                name="checkmark-circle"
+                size={19}
+                color={colors.primaryBright}
+                style={styles.checkIcon}
+              />
               <Text style={styles.listText}>{item}</Text>
             </View>
           ))}
         </View>
 
-        {/* Langkah memasak */}
-        <Text style={styles.sectionHeading}>Langkah memasak</Text>
-        <View style={styles.card}>
+        {/* Langkah Memasak */}
+        <Text style={styles.sectionHeading}>Langkah Memasak</Text>
+        <View style={[styles.card, shadow]}>
           {recipe.steps_list.map((step, idx) => (
             <View key={idx} style={styles.stepRow}>
               <View style={styles.stepNum}>
@@ -161,33 +227,17 @@ export default function RecipeDetailScreen() {
           ))}
         </View>
 
-        {/* Tombol Favorit & Pengingat */}
-        <View style={styles.actionRow}>
-          <Pressable
-            onPress={handleToggleFavorite}
-            style={[styles.primaryBtn, recipe.is_favorite && styles.favoriteActiveBtn]}
-          >
-            <Ionicons
-              name={recipe.is_favorite ? 'heart' : 'heart-outline'}
-              size={18}
-              color={colors.white}
-            />
-            <Text style={styles.primaryBtnText}>
-              {recipe.is_favorite ? 'Tersimpan di favorit' : 'Simpan favorit'}
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => {
-              setMinutes(String(recipe.cook_time || 15));
-              setReminderModal(true);
-            }}
-            style={styles.outlineBtn}
-          >
-            <Ionicons name="alarm-outline" size={18} color={colors.primary} />
-            <Text style={styles.outlineBtnText}>Atur pengingat</Text>
-          </Pressable>
-        </View>
+        {/* Pengingat Memasak */}
+        <Pressable
+          onPress={() => {
+            setMinutes(String(recipe.cook_time || 15));
+            setReminderModal(true);
+          }}
+          style={[styles.reminderBtn, shadow]}
+        >
+          <Ionicons name="alarm-outline" size={20} color={colors.white} />
+          <Text style={styles.reminderBtnText}>Atur Pengingat Memasak</Text>
+        </Pressable>
 
         {/* Tombol Edit & Hapus khusus pemilik resep */}
         {recipe.is_owner ? (
@@ -197,7 +247,7 @@ export default function RecipeDetailScreen() {
               style={styles.outlineBtn}
             >
               <Ionicons name="create-outline" size={18} color={colors.text} />
-              <Text style={[styles.outlineBtnText, { color: colors.text }]}>Edit</Text>
+              <Text style={[styles.outlineBtnText, { color: colors.text }]}>Edit Resep</Text>
             </Pressable>
 
             <Pressable
@@ -222,7 +272,7 @@ export default function RecipeDetailScreen() {
       <Modal visible={reminderModal} transparent animationType="fade">
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Atur pengingat memasak</Text>
+            <Text style={styles.modalTitle}>Atur Pengingat Memasak</Text>
             <Text style={styles.modalSub}>
               Notifikasi lokal akan muncul setelah durasi yang ditentukan.
             </Text>
@@ -258,7 +308,7 @@ export default function RecipeDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingBottom: 36, backgroundColor: colors.background },
+  scroll: { paddingBottom: 38, backgroundColor: colors.background },
   center: {
     flex: 1,
     alignItems: 'center',
@@ -272,12 +322,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     paddingHorizontal: 18,
     paddingVertical: 10,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
   },
   backBtnText: { color: colors.white, fontWeight: '700' },
+  heroWrap: {
+    position: 'relative',
+  },
   hero: {
     width: '100%',
-    height: 230,
+    height: 270,
     backgroundColor: colors.surfaceMuted,
   },
   heroPlaceholder: {
@@ -286,62 +339,128 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   heroPlaceholderText: { fontSize: 13, color: colors.textMuted },
-  content: { padding: 16 },
+  floatingBar: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  floatingBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0,0,0,0.42)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheet: {
+    backgroundColor: colors.background,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    marginTop: -24,
+    paddingHorizontal: 18,
+    paddingTop: 20,
+  },
   categoryBadge: {
     alignSelf: 'flex-start',
     backgroundColor: colors.primaryLight,
-    paddingHorizontal: 10,
+    paddingHorizontal: 11,
     paddingVertical: 4,
     borderRadius: radius.pill,
     marginBottom: 8,
   },
   categoryText: { fontSize: 12, fontWeight: '700', color: colors.primaryDark },
-  title: { fontSize: 24, fontWeight: '800', color: colors.text },
-  meta: { fontSize: 14, color: colors.textSecondary, marginTop: 4 },
-  description: { fontSize: 15, color: colors.text, marginTop: 12, lineHeight: 22 },
+  title: { fontSize: 24, fontWeight: '800', color: colors.text, lineHeight: 30 },
+  authorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 10,
+  },
+  authorAvatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  authorAvatarText: { fontSize: 11, fontWeight: '800', color: colors.primaryDark },
+  authorName: { fontSize: 14, fontWeight: '600', color: colors.textSecondary },
+  metaStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 14,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.border,
+  },
+  metaChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  metaChipText: { fontSize: 13, fontWeight: '600', color: colors.text },
+  favPill: {
+    marginLeft: 'auto',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+  },
+  favPillActive: {
+    backgroundColor: colors.primary,
+  },
+  favPillText: { fontSize: 12, fontWeight: '700', color: colors.primaryDark },
+  favPillTextActive: { color: colors.white },
+  description: { fontSize: 14, color: colors.textSecondary, marginTop: 14, lineHeight: 22 },
   sectionHeading: {
     fontSize: 17,
     fontWeight: '800',
     color: colors.text,
-    marginTop: 20,
-    marginBottom: 8,
+    marginTop: 22,
+    marginBottom: 10,
   },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 14,
-    gap: 10,
+    padding: 15,
+    gap: 11,
   },
-  listRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  bullet: { fontSize: 16, fontWeight: '800', color: colors.primary, lineHeight: 22 },
-  listText: { flex: 1, fontSize: 15, color: colors.text, lineHeight: 22 },
-  stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  listRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
+  checkIcon: { marginTop: 1 },
+  listText: { flex: 1, fontSize: 14, color: colors.text, lineHeight: 22 },
+  stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 11 },
   stepNum: {
-    width: 24,
-    height: 24,
-    borderRadius: radius.pill,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 1,
   },
   stepNumText: { fontSize: 12, fontWeight: '800', color: colors.primaryDark },
-  actionRow: { flexDirection: 'row', gap: 10, marginTop: 22 },
-  ownerRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
-  primaryBtn: {
-    flex: 1,
+  reminderBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 8,
     backgroundColor: colors.primary,
-    borderRadius: radius.sm,
-    paddingVertical: 12,
+    borderRadius: radius.pill,
+    paddingVertical: 14,
+    marginTop: 22,
   },
-  favoriteActiveBtn: { backgroundColor: colors.primaryDark },
-  primaryBtnText: { color: colors.white, fontWeight: '700', fontSize: 14 },
+  reminderBtnText: { color: colors.white, fontWeight: '700', fontSize: 15 },
+  ownerRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
   outlineBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -351,7 +470,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
     paddingVertical: 12,
   },
   outlineBtnText: { color: colors.primary, fontWeight: '700', fontSize: 14 },
@@ -362,7 +481,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 24,
   },
-  modalCard: { backgroundColor: colors.surface, borderRadius: radius.md, padding: 20 },
+  modalCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 20 },
   modalTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
   modalSub: { fontSize: 13, color: colors.textSecondary, marginTop: 4, marginBottom: 14 },
   modalLabel: { fontSize: 13, fontWeight: '700', color: colors.text, marginBottom: 6 },
@@ -377,7 +496,7 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   modalActions: { flexDirection: 'row', gap: 10, marginTop: 18 },
-  modalBtn: { flex: 1, paddingVertical: 12, borderRadius: radius.sm, alignItems: 'center' },
+  modalBtn: { flex: 1, paddingVertical: 12, borderRadius: radius.pill, alignItems: 'center' },
   modalCancel: { borderWidth: 1, borderColor: colors.border },
   modalCancelText: { fontWeight: '600', color: colors.text },
   modalConfirm: { backgroundColor: colors.primary },

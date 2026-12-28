@@ -14,9 +14,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { CategoryChips } from '../../../src/components/CategoryChips';
 import { RecipeCard } from '../../../src/components/RecipeCard';
-import { fetchCategories, fetchRecipes } from '../../../src/recipesSlice';
+import { fetchCategories, fetchRecipes, toggleFavorite } from '../../../src/recipesSlice';
 import { useAppDispatch, useAppSelector } from '../../../src/store';
-import { colors, radius } from '../../../src/theme';
+import { colors, radius, shadow } from '../../../src/theme';
 
 export default function ExploreScreen() {
   const dispatch = useAppDispatch();
@@ -62,13 +62,13 @@ export default function ExploreScreen() {
         }
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text style={styles.heading}>Jelajahi</Text>
-            <View style={styles.searchBox}>
-              <Ionicons name="search" size={18} color={colors.textMuted} />
+            <Text style={styles.heading}>Jelajahi Resep</Text>
+            <View style={[styles.searchBox, shadow]}>
+              <Ionicons name="search" size={19} color={colors.textMuted} />
               <TextInput
                 value={query}
                 onChangeText={setQuery}
-                placeholder="Cari berdasarkan nama resep atau bahan..."
+                placeholder="Cari resep atau bahan..."
                 placeholderTextColor={colors.textMuted}
                 style={styles.searchInput}
                 returnKeyType="search"
@@ -93,6 +93,9 @@ export default function ExploreScreen() {
           <RecipeCard
             recipe={item}
             onPress={() => router.push(`/(private)/recipe/${item.id}`)}
+            onToggleFavorite={() =>
+              dispatch(toggleFavorite({ recipeId: item.id, currentlyFavorite: item.is_favorite }))
+            }
           />
         )}
         ListEmptyComponent={
@@ -100,7 +103,7 @@ export default function ExploreScreen() {
             <ActivityIndicator size="large" color={colors.primary} style={styles.loader} />
           ) : (
             <View style={styles.emptyBox}>
-              <Ionicons name="search-outline" size={38} color={colors.textMuted} />
+              <Ionicons name="search-outline" size={40} color={colors.textMuted} />
               <Text style={styles.emptyTitle}>Resep tidak ditemukan</Text>
               <Text style={styles.emptySub}>Coba kata kunci lain atau pilih kategori Semua.</Text>
             </View>
@@ -113,10 +116,10 @@ export default function ExploreScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  list: { padding: 16, paddingBottom: 24 },
-  header: { marginBottom: 12 },
+  list: { padding: 16, paddingBottom: 28 },
+  header: { marginBottom: 14 },
   heading: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '800',
     color: colors.text,
     marginBottom: 12,
@@ -124,19 +127,19 @@ const styles = StyleSheet.create({
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.sm,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderRadius: radius.pill,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
     marginBottom: 12,
   },
-  searchInput: { flex: 1, fontSize: 15, color: colors.text, padding: 0 },
+  searchInput: { flex: 1, fontSize: 14, color: colors.text, padding: 0 },
   errorText: { color: colors.danger, fontSize: 13, marginTop: 8, fontWeight: '600' },
   loader: { marginTop: 36 },
-  emptyBox: { alignItems: 'center', paddingVertical: 40, gap: 8 },
+  emptyBox: { alignItems: 'center', paddingVertical: 44, gap: 8 },
   emptyTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   emptySub: { fontSize: 13, color: colors.textSecondary, textAlign: 'center' },
 });

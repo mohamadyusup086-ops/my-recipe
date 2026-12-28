@@ -16,17 +16,20 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { fetchProfile, logoutUser, updateProfile } from '../../../src/authSlice';
-import { RecipeCard } from '../../../src/components/RecipeCard';
-import { fetchMyRecipes } from '../../../src/recipesSlice';
+import { RecipeGridCard } from '../../../src/components/RecipeGridCard';
+import { fetchFavorites, fetchMyRecipes, toggleFavorite } from '../../../src/recipesSlice';
 import { useAppDispatch, useAppSelector } from '../../../src/store';
-import { colors, radius } from '../../../src/theme';
+import { colors, radius, shadow } from '../../../src/theme';
 
 export default function ProfileScreen() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const { user, loading: authLoading } = useAppSelector((state) => state.auth);
-  const { myRecipes, loadingMyRecipes } = useAppSelector((state) => state.recipes);
+  const { myRecipes, favorites, loadingMyRecipes, loadingFavorites } = useAppSelector(
+    (state) => state.recipes,
+  );
 
+  const [activeTab, setActiveTab] = useState<'mine' | 'favorites'>('mine');
   const [refreshing, setRefreshing] = useState(false);
   const [editVisible, setEditVisible] = useState(false);
   const [name, setName] = useState('');
@@ -36,7 +39,11 @@ export default function ProfileScreen() {
   const [modalError, setModalError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    await Promise.all([dispatch(fetchProfile()), dispatch(fetchMyRecipes())]);
+    await Promise.all([
+      dispatch(fetchProfile()),
+      dispatch(fetchMyRecipes()),
+      dispatch(fetchFavorites()),
+    ]);
   }, [dispatch]);
 
   useFocusEffect(
@@ -106,64 +113,119 @@ export default function ProfileScreen() {
     .slice(0, 2)
     .toUpperCase();
 
+  const displayedRecipes = activeTab === 'mine' ? myRecipes : favorites;
+  const loadingGrid = activeTab === 'mine' ? loadingMyRecipes : loadingFavorites;
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <FlatList
-        data={myRecipes}
-        keyExtractor={(item) => String(item.id)}
+        data={displayedRecipes}
+        numColumns={2}
+        keyExtractor={(item) => `${activeTab}-${item.id}`}
+        columnWrapperStyle={styles.gridRow}
         contentContainerStyle={styles.list}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />
         }
         ListHeaderComponent={
           <View>
-            <View style={styles.profileCard}>
-              <View style={styles.avatar}>
+            {/* Banner hijau melengkung sesuai referensi */}
+            <View style={styles.banner}>
+              <Text style={styles.bannerTitle}>Profil Saya</Text>
+              <Pressable onPress={openEditModal} style={styles.gearBtn}>
+                <Ionicons name="settings-outline" size={22} color={colors.white} />
+              </Pressable>
+            </View>
+
+            <View style={styles.profileBody}>
+              <View style={[styles.avatar, shadow]}>
                 <Text style={styles.avatarText}>{initials}</Text>
               </View>
               <Text style={styles.userName}>{user?.name ?? '-'}</Text>
               <Text style={styles.userEmail}>{user?.email ?? '-'}</Text>
 
+              {/* Kartu statistik */}
               <View style={styles.statsRow}>
-                <View style={styles.statItem}>
+                <View style={[styles.statCard, shadow]}>
                   <Text style={styles.statValue}>{user?.recipe_count ?? myRecipes.length}</Text>
                   <Text style={styles.statLabel}>Resep</Text>
                 </View>
-                <View style={styles.statDivider} />
-                <View style={styles.statItem}>
-                  <Text style={styles.statValue}>{user?.favorite_count ?? 0}</Text>
+                <View style={[styles.statCard, shadow]}>
+                  <Text style={styles.statValue}>{user?.favorite_count ?? favorites.length}</Text>
                   <Text style={styles.statLabel}>Favorit</Text>
                 </View>
               </View>
+
+              {/* Tombol Edit Profil & Logout berdampingan */}
+              <View style={styles.actionsRow}>
+                <Pressable onPress={openEditModal} style={[styles.editBtn, shadow]}>
+                  <Ionicons name="create-outline" size={17} color={colors.white} />
+                  <Text style={styles.editBtnText}>Edit Profil</Text>
+                </Pressable>
+
+                <Pressable onPress={handleLogout} style={styles.logoutBtn}>
+                  <Ionicons name="log-out-outline" size={17} color={colors.danger} />
+                  <Text style={styles.logoutBtnText}>Logout</Text>
+                </Pressable>
+              </View>
+
+              {/* Tab Resep Saya | Favorit */}
+              <View style={styles.segmentRow}>
+                <Pressable
+                  onPress={() => setActiveTab('mine')}
+                  style={[styles.segmentBtn, activeTab === 'mine' && styles.segmentActive]}
+                >
+                  <Text
+                    style={[styles.segmentText, activeTab === 'mine' && styles.segmentTextActive]}
+                  >
+                    Resep Saya
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setActiveTab('favorites')}
+                  style={[styles.segmentBtn, activeTab === 'favorites' && styles.segmentActive]}
+                >
+                  <Text
+                    style={[
+                      styles.segmentText,
+                      activeTab === 'favorites' && styles.segmentTextActive,
+                    ]}
+                  >
+                    Favorit
+                  </Text>
+                </Pressable>
+              </View>
             </View>
-
-            <View style={styles.actions}>
-              <Pressable onPress={openEditModal} style={styles.outlineBtn}>
-                <Ionicons name="settings-outline" size={18} color={colors.text} />
-                <Text style={styles.outlineBtnText}>Pengaturan akun</Text>
-              </Pressable>
-
-              <Pressable onPress={handleLogout} style={styles.logoutBtn}>
-                <Ionicons name="log-out-outline" size={18} color={colors.white} />
-                <Text style={styles.logoutBtnText}>Keluar</Text>
-              </Pressable>
-            </View>
-
-            <Text style={styles.sectionTitle}>Resep saya</Text>
           </View>
         }
         renderItem={({ item }) => (
-          <RecipeCard
-            recipe={item}
-            onPress={() => router.push(`/(private)/recipe/${item.id}`)}
-          />
+          <View style={styles.gridItem}>
+            <RecipeGridCard
+              recipe={item}
+              onPress={() => router.push(`/(private)/recipe/${item.id}`)}
+              onToggleFavorite={() =>
+                dispatch(
+                  toggleFavorite({ recipeId: item.id, currentlyFavorite: item.is_favorite }),
+                )
+              }
+            />
+          </View>
         )}
         ListEmptyComponent={
-          loadingMyRecipes ? (
+          loadingGrid ? (
             <ActivityIndicator size="small" color={colors.primary} style={styles.loader} />
           ) : (
             <View style={styles.emptyBox}>
-              <Text style={styles.emptyText}>Kamu belum menambahkan resep.</Text>
+              <Ionicons
+                name={activeTab === 'mine' ? 'restaurant-outline' : 'heart-outline'}
+                size={34}
+                color={colors.textMuted}
+              />
+              <Text style={styles.emptyText}>
+                {activeTab === 'mine'
+                  ? 'Kamu belum menambahkan resep.'
+                  : 'Belum ada resep yang disimpan ke favorit.'}
+              </Text>
             </View>
           )
         }
@@ -172,7 +234,7 @@ export default function ProfileScreen() {
       <Modal visible={editVisible} animationType="slide" transparent>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Pengaturan akun</Text>
+            <Text style={styles.modalTitle}>Pengaturan Akun</Text>
             {modalError ? <Text style={styles.modalError}>{modalError}</Text> : null}
 
             <Text style={styles.label}>Nama lengkap</Text>
@@ -239,83 +301,144 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  list: { padding: 16, paddingBottom: 28 },
-  profileCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 20,
+  list: { paddingBottom: 28 },
+  banner: {
+    height: 112,
+    backgroundColor: colors.primary,
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+  },
+  bannerTitle: {
+    fontSize: 19,
+    fontWeight: '800',
+    color: colors.white,
+  },
+  gearBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileBody: {
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    marginTop: -42,
   },
   avatar: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.pill,
+    width: 84,
+    height: 84,
+    borderRadius: 42,
     backgroundColor: colors.primaryLight,
+    borderWidth: 4,
+    borderColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 10,
   },
-  avatarText: { fontSize: 24, fontWeight: '800', color: colors.primaryDark },
-  userName: { fontSize: 20, fontWeight: '800', color: colors.text },
+  avatarText: { fontSize: 28, fontWeight: '800', color: colors.primaryDark },
+  userName: { fontSize: 21, fontWeight: '800', color: colors.text },
   userEmail: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
   statsRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    gap: 12,
     marginTop: 16,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
     width: '100%',
   },
-  statItem: { flex: 1, alignItems: 'center' },
-  statValue: { fontSize: 18, fontWeight: '800', color: colors.primary },
-  statLabel: { fontSize: 12, color: colors.textSecondary },
-  statDivider: { width: 1, height: 28, backgroundColor: colors.border },
-  actions: {
-    gap: 10,
-    marginTop: 14,
-  },
-  outlineBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
-    paddingVertical: 12,
-  },
-  outlineBtnText: { fontSize: 15, fontWeight: '600', color: colors.text },
-  logoutBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: colors.primaryDark,
-    borderRadius: radius.sm,
-    paddingVertical: 12,
-  },
-  logoutBtnText: { fontSize: 15, fontWeight: '700', color: colors.white },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.text,
-    marginTop: 20,
-    marginBottom: 10,
-  },
-  loader: { marginTop: 20 },
-  emptyBox: {
+  statCard: {
+    flex: 1,
     backgroundColor: colors.surface,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 20,
+    paddingVertical: 14,
     alignItems: 'center',
   },
-  emptyText: { fontSize: 13, color: colors.textSecondary },
+  statValue: { fontSize: 20, fontWeight: '800', color: colors.primaryDark },
+  statLabel: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  actionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 14,
+    width: '100%',
+  },
+  editBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: colors.primary,
+    borderRadius: radius.pill,
+    paddingVertical: 11,
+  },
+  editBtnText: { fontSize: 14, fontWeight: '700', color: colors.white },
+  logoutBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: colors.dangerLight,
+    borderWidth: 1,
+    borderColor: '#FFCDD2',
+    borderRadius: radius.pill,
+    paddingVertical: 11,
+  },
+  logoutBtnText: { fontSize: 14, fontWeight: '700', color: colors.danger },
+  segmentRow: {
+    flexDirection: 'row',
+    width: '100%',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    marginTop: 18,
+    marginBottom: 14,
+  },
+  segmentBtn: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderBottomWidth: 2.5,
+    borderBottomColor: 'transparent',
+  },
+  segmentActive: {
+    borderBottomColor: colors.primary,
+  },
+  segmentText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.textMuted,
+  },
+  segmentTextActive: {
+    color: colors.primaryDark,
+    fontWeight: '700',
+  },
+  gridRow: {
+    gap: 12,
+    paddingHorizontal: 16,
+  },
+  gridItem: {
+    flex: 1,
+    maxWidth: '50%',
+  },
+  loader: { marginTop: 24 },
+  emptyBox: {
+    marginHorizontal: 16,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 24,
+    alignItems: 'center',
+    gap: 8,
+  },
+  emptyText: { fontSize: 13, color: colors.textSecondary, textAlign: 'center' },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.45)',
@@ -324,7 +447,7 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: 20,
   },
   modalTitle: { fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 8 },
@@ -349,7 +472,7 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   modalButtons: { flexDirection: 'row', gap: 10, marginTop: 18 },
-  modalBtn: { flex: 1, paddingVertical: 12, borderRadius: radius.sm, alignItems: 'center' },
+  modalBtn: { flex: 1, paddingVertical: 12, borderRadius: radius.pill, alignItems: 'center' },
   modalCancel: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   modalCancelText: { fontWeight: '600', color: colors.text },
   modalSave: { backgroundColor: colors.primary },

@@ -13,7 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { CategoryChips } from './CategoryChips';
 import { pickPhotoFromCamera, pickPhotoFromGallery } from '../photoPicker';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import type { Category, PickedImage, RecipePayload } from '../types';
 
 export interface RecipeFormInitial {
@@ -140,17 +140,20 @@ export function RecipeForm({ categories, initial, submitLabel, submitting, onSub
         </View>
       ) : null}
 
-      {/* Pratinjau foto & tombol kamera/galeri */}
-      <View style={styles.photoBox}>
+      {/* Kotak unggah foto bergaris putus-putus */}
+      <Pressable onPress={handleGallery} style={styles.photoBox}>
         {previewUri ? (
           <Image source={{ uri: previewUri }} style={styles.photoPreview} />
         ) : (
           <View style={styles.photoPlaceholder}>
-            <Ionicons name="image-outline" size={34} color={colors.textMuted} />
-            <Text style={styles.photoPlaceholderText}>Pratinjau foto (kamera / galeri)</Text>
+            <View style={styles.cameraCircle}>
+              <Ionicons name="camera" size={26} color={colors.primary} />
+            </View>
+            <Text style={styles.photoPlaceholderTitle}>Tambah Foto Resep</Text>
+            <Text style={styles.photoPlaceholderSub}>(Kamera / Galeri)</Text>
           </View>
         )}
-      </View>
+      </Pressable>
 
       <View style={styles.photoActions}>
         <Pressable onPress={handleCamera} style={styles.outlineBtn}>
@@ -169,18 +172,18 @@ export function RecipeForm({ categories, initial, submitLabel, submitting, onSub
       </View>
 
       {/* Nama resep */}
-      <Text style={styles.label}>Nama resep *</Text>
+      <Text style={styles.label}>Nama Resep *</Text>
       <TextInput
         value={title}
         onChangeText={setTitle}
-        placeholder="Contoh: Nasi Goreng Kampung"
+        placeholder="Masukkan nama resep..."
         placeholderTextColor={colors.textMuted}
         style={[styles.input, fieldErrors.title && styles.inputError]}
       />
       {fieldErrors.title ? <Text style={styles.fieldError}>{fieldErrors.title}</Text> : null}
 
       {/* Deskripsi singkat */}
-      <Text style={styles.label}>Deskripsi singkat</Text>
+      <Text style={styles.label}>Deskripsi Singkat</Text>
       <TextInput
         value={description}
         onChangeText={setDescription}
@@ -203,32 +206,38 @@ export function RecipeForm({ categories, initial, submitLabel, submitting, onSub
         <Text style={styles.fieldError}>{fieldErrors.category_id}</Text>
       ) : null}
 
-      {/* Waktu & Porsi */}
+      {/* Waktu & Porsi dengan ikon */}
       <View style={styles.row}>
         <View style={styles.half}>
-          <Text style={styles.label}>Waktu (menit) *</Text>
-          <TextInput
-            value={cookTime}
-            onChangeText={setCookTime}
-            placeholder="30"
-            placeholderTextColor={colors.textMuted}
-            keyboardType="number-pad"
-            style={[styles.input, fieldErrors.cook_time && styles.inputError]}
-          />
+          <Text style={styles.label}>Waktu Memasak *</Text>
+          <View style={[styles.iconInput, fieldErrors.cook_time && styles.inputError]}>
+            <Ionicons name="time-outline" size={18} color={colors.textMuted} />
+            <TextInput
+              value={cookTime}
+              onChangeText={setCookTime}
+              placeholder="menit (mis. 30)"
+              placeholderTextColor={colors.textMuted}
+              keyboardType="number-pad"
+              style={styles.iconTextInput}
+            />
+          </View>
           {fieldErrors.cook_time ? (
             <Text style={styles.fieldError}>{fieldErrors.cook_time}</Text>
           ) : null}
         </View>
         <View style={styles.half}>
           <Text style={styles.label}>Porsi *</Text>
-          <TextInput
-            value={servings}
-            onChangeText={setServings}
-            placeholder="4"
-            placeholderTextColor={colors.textMuted}
-            keyboardType="number-pad"
-            style={[styles.input, fieldErrors.servings && styles.inputError]}
-          />
+          <View style={[styles.iconInput, fieldErrors.servings && styles.inputError]}>
+            <Ionicons name="people-outline" size={18} color={colors.textMuted} />
+            <TextInput
+              value={servings}
+              onChangeText={setServings}
+              placeholder="porsi (mis. 4)"
+              placeholderTextColor={colors.textMuted}
+              keyboardType="number-pad"
+              style={styles.iconTextInput}
+            />
+          </View>
           {fieldErrors.servings ? (
             <Text style={styles.fieldError}>{fieldErrors.servings}</Text>
           ) : null}
@@ -236,7 +245,7 @@ export function RecipeForm({ categories, initial, submitLabel, submitting, onSub
       </View>
 
       {/* Bahan */}
-      <Text style={styles.label}>Bahan & takaran (satu per baris) *</Text>
+      <Text style={styles.label}>Bahan-bahan (satu per baris) *</Text>
       <TextInput
         value={ingredients}
         onChangeText={setIngredients}
@@ -251,7 +260,7 @@ export function RecipeForm({ categories, initial, submitLabel, submitting, onSub
       ) : null}
 
       {/* Langkah memasak */}
-      <Text style={styles.label}>Langkah memasak (satu per baris) *</Text>
+      <Text style={styles.label}>Langkah Memasak (satu per baris) *</Text>
       <TextInput
         value={steps}
         onChangeText={setSteps}
@@ -264,17 +273,20 @@ export function RecipeForm({ categories, initial, submitLabel, submitting, onSub
       {fieldErrors.steps ? <Text style={styles.fieldError}>{fieldErrors.steps}</Text> : null}
 
       {/* Tautan video YouTube opsional */}
-      <Text style={styles.label}>Tautan video YouTube (opsional)</Text>
-      <TextInput
-        value={videoUrl}
-        onChangeText={setVideoUrl}
-        placeholder="https://youtu.be/... atau https://youtube.com/watch?v=..."
-        placeholderTextColor={colors.textMuted}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="url"
-        style={[styles.input, fieldErrors.video_url && styles.inputError]}
-      />
+      <Text style={styles.label}>Tautan Video YouTube (opsional)</Text>
+      <View style={[styles.iconInput, fieldErrors.video_url && styles.inputError]}>
+        <Ionicons name="logo-youtube" size={18} color={colors.danger} />
+        <TextInput
+          value={videoUrl}
+          onChangeText={setVideoUrl}
+          placeholder="https://youtu.be/... atau youtube.com/watch?v=..."
+          placeholderTextColor={colors.textMuted}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          style={styles.iconTextInput}
+        />
+      </View>
       {fieldErrors.video_url ? (
         <Text style={styles.fieldError}>{fieldErrors.video_url}</Text>
       ) : null}
@@ -282,7 +294,7 @@ export function RecipeForm({ categories, initial, submitLabel, submitting, onSub
       <Pressable
         onPress={handlePressSubmit}
         disabled={submitting}
-        style={[styles.submitBtn, submitting && styles.submitDisabled]}
+        style={[styles.submitBtn, shadow, submitting && styles.submitDisabled]}
       >
         {submitting ? (
           <ActivityIndicator color={colors.white} />
@@ -297,7 +309,8 @@ export function RecipeForm({ categories, initial, submitLabel, submitting, onSub
 const styles = StyleSheet.create({
   scroll: {
     padding: 16,
-    paddingBottom: 40,
+    paddingBottom: 42,
+    backgroundColor: colors.background,
   },
   errorBanner: {
     flexDirection: 'row',
@@ -315,12 +328,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   photoBox: {
-    height: 180,
+    height: 185,
     borderRadius: radius.md,
     overflow: 'hidden',
-    backgroundColor: colors.surfaceMuted,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.accentMint,
   },
   photoPreview: {
     width: '100%',
@@ -330,11 +344,25 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 4,
   },
-  photoPlaceholderText: {
-    fontSize: 13,
-    color: colors.textMuted,
+  cameraCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  photoPlaceholderTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.primaryDark,
+  },
+  photoPlaceholderSub: {
+    fontSize: 12,
+    color: colors.textSecondary,
   },
   photoActions: {
     flexDirection: 'row',
@@ -351,7 +379,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
     paddingVertical: 10,
   },
   outlineBtnText: {
@@ -369,7 +397,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: colors.text,
-    marginTop: 12,
+    marginTop: 14,
     marginBottom: 6,
   },
   input: {
@@ -377,10 +405,27 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.sm,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    fontSize: 14,
+    color: colors.text,
+  },
+  iconInput: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 15,
+  },
+  iconTextInput: {
+    flex: 1,
+    fontSize: 14,
     color: colors.text,
+    padding: 0,
   },
   inputError: {
     borderColor: colors.danger,
@@ -390,7 +435,7 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   textArea: {
-    minHeight: 110,
+    minHeight: 112,
     textAlignVertical: 'top',
   },
   row: {
@@ -407,10 +452,10 @@ const styles = StyleSheet.create({
   },
   submitBtn: {
     backgroundColor: colors.primary,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
     paddingVertical: 14,
     alignItems: 'center',
-    marginTop: 22,
+    marginTop: 24,
   },
   submitDisabled: {
     opacity: 0.7,

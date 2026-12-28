@@ -1,7 +1,8 @@
 import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../../src/theme';
+import { colors, shadow } from '../../../src/theme';
 
 export default function TabsLayout() {
   const router = useRouter();
@@ -15,7 +16,7 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
-          height: 62,
+          height: 66,
           paddingBottom: 8,
           paddingTop: 6,
         },
@@ -44,7 +45,7 @@ export default function TabsLayout() {
           title: 'Jelajahi',
           tabBarIcon: ({ size, focused }) => (
             <Ionicons
-              name={focused ? 'compass' : 'compass-outline'}
+              name={focused ? 'search' : 'search-outline'}
               size={size}
               color={focused ? colors.primary : colors.textMuted}
             />
@@ -54,9 +55,11 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="add"
         options={{
-          title: 'Tambah',
-          tabBarIcon: ({ size }) => (
-            <Ionicons name="add-circle" size={size + 6} color={colors.primary} />
+          title: '',
+          tabBarIcon: () => (
+            <View style={[styles.fab, shadow]}>
+              <Ionicons name="add" size={28} color={colors.white} />
+            </View>
           ),
         }}
         listeners={{
@@ -95,3 +98,17 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  fab: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+    borderWidth: 3,
+    borderColor: colors.surface,
+  },
+});

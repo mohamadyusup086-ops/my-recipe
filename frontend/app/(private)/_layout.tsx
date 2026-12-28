@@ -13,7 +13,7 @@ export default function PrivateLayout() {
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="recipe/create" options={{ title: 'Tambah Resep' }} />
-      <Stack.Screen name="recipe/[id]" options={{ title: 'Detail Resep' }} />
+      <Stack.Screen name="recipe/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="recipe/edit/[id]" options={{ title: 'Edit Resep' }} />
     </Stack>
   );
