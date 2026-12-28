@@ -1,0 +1,13 @@
+# Dependency (dipasang ulang dengan "npm install")
+node_modules/
+
+# Konfigurasi rahasia (JANGAN dikumpulkan / di-commit)
+.env
+
+# Foto hasil unggahan pengguna
+uploads/*
+!uploads/.gitkeep
+
+# Log
+npm-debug.log*
+*.log
