@@ -7,6 +7,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { WebView } from 'react-native-webview';
 import { colors, radius } from '../theme';
 
+const APP_ORIGIN = 'https://my-recipe.app';
+const ANDROID_CHROME_UA =
+  'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
+
 interface Props {
   videoId: string;
   videoUrl: string;
@@ -14,7 +18,29 @@ interface Props {
 
 export function YoutubePlayerCard({ videoId, videoUrl }: Props) {
   const [failed, setFailed] = useState(false);
-  const embedUrl = `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1`;
+  const webEmbedUrl = `https://www.youtube.com/embed/${videoId}?rel=0&playsinline=1&modestbranding=1`;
+  const nativeEmbedUrl = `${webEmbedUrl}&origin=${encodeURIComponent(APP_ORIGIN)}`;
+
+  // Memakai origin aplikasi non-YouTube + referrerpolicy agar tidak terkena Error 153 / 152-4.
+  const embedHtml = `<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+      iframe { width: 100%; height: 100%; border: 0; }
+    </style>
+  </head>
+  <body>
+    <iframe
+      src="${nativeEmbedUrl}"
+      title="Video tutorial YouTube"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      allowfullscreen
+    ></iframe>
+  </body>
+</html>`;
 
   const openYoutube = () => {
     Linking.openURL(videoUrl).catch(() => {});
@@ -43,20 +69,25 @@ export function YoutubePlayerCard({ videoId, videoUrl }: Props) {
       ) : Platform.OS === 'web' ? (
         <View style={styles.playerBox}>
           {React.createElement('iframe', {
-            src: embedUrl,
+            src: webEmbedUrl,
             title: 'Video tutorial YouTube',
+            referrerPolicy: 'strict-origin-when-cross-origin',
             style: { width: '100%', height: 210, border: 0 },
             allow:
-              'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture',
+              'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share',
             allowFullScreen: true,
           })}
         </View>
       ) : (
         <View style={styles.playerBox}>
           <WebView
-            source={{ uri: embedUrl }}
+            originWhitelist={['*']}
+            source={{ html: embedHtml, baseUrl: APP_ORIGIN }}
+            userAgent={Platform.OS === 'android' ? ANDROID_CHROME_UA : undefined}
             style={styles.webview}
             allowsFullscreenVideo
+            allowsInlineMediaPlayback
+            mediaPlaybackRequiresUserAction={false}
             javaScriptEnabled
             domStorageEnabled
             onError={() => setFailed(true)}
